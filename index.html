@@ -24,7 +24,7 @@ form{text-align:left;margin-top:22px}label{display:block;font-weight:600;font-si
 #msg{margin-top:12px;font-size:16px}
 </style>
 <main>
-  <section id="iphone" hidden><div class="hold"><img data-qr alt="Wi-Fi code"><div class="cover"><div class="disc"><svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="60" cy="84" r="7"/><path d="M42 65a26 26 0 0 1 36 0"/><path d="M26 47a49 49 0 0 1 68 0"/><path d="M10 29a72 72 0 0 1 100 0"/></svg></div></div></div>
+  <section id="iphone" hidden><div class="hold"><img id="tile" alt="Wi-Fi code"><div class="cover"><div class="disc"><svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="60" cy="84" r="7"/><path d="M42 65a26 26 0 0 1 36 0"/><path d="M26 47a49 49 0 0 1 68 0"/><path d="M10 29a72 72 0 0 1 100 0"/></svg></div></div></div>
     <h1 id="say">Hold the circle and tap Join</h1><button class="q" id="help">Not working?</button><div id="more" hidden><button class="s" data-copy>Copy password</button></div></section>
   <section id="other" hidden><h1 data-name></h1><p>Copy the password, then pick this network in your Wi-Fi settings.</p><div class="pw" data-pw></div><button data-copy>Copy password</button><div class="code"><img data-qr alt="Wi-Fi code"></div><p>Someone next to you can scan this to join too.</p></section>
   <section id="open" hidden><h1>Guest Wi-Fi</h1><p>Tap the Wi-Fi tag with your phone to join.</p></section>
@@ -45,17 +45,21 @@ const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s
 const link = (n, w) => location.origin + location.pathname + '#n=' + encodeURIComponent(n) + (w ? '&p=' + encodeURIComponent(w) : '');
 function read() { const o = {}; for (const kv of location.hash.slice(1).split('&')) { const i = kv.indexOf('='); if (i > 0) try { o[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) {} } return o; }
 function picture(text) { const q = QR.create(text, { errorCorrectionLevel: 'M' }).modules, m = 4, k = Math.ceil(640 / (q.size + m * 2)), c = document.createElement('canvas'); c.width = c.height = (q.size + m * 2) * k; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.width); x.fillStyle = '#000'; for (let r = 0; r < q.size; r++) for (let i = 0; i < q.size; i++) if (q.data[r * q.size + i]) x.fillRect((i + m) * k, (r + m) * k, k, k); return c.toDataURL('image/png'); }
+// iPhones lift the real image when you hold it, so it is the circle's own blue with the code only slightly darker. Keep it solid to the edges: a pale border stops it reading.
+function tile(text) { const W = 1200, c = document.createElement('canvas'), x = c.getContext('2d'), blue = getComputedStyle(document.documentElement).getPropertyValue('--blue'), q = QR.create(text, { errorCorrectionLevel: 'Q' }).modules, n = q.size, k = Math.floor(W * .655 / n), o = Math.round((W - n * k) / 2), s = W / 240; c.width = c.height = W; x.fillStyle = blue; x.fillRect(0, 0, W, W);
+  x.save(); x.translate(W / 2 - 60 * s, W / 2 - 48 * s); x.scale(s, s); x.strokeStyle = x.fillStyle = '#fff'; x.globalAlpha = .3; x.lineWidth = 10; x.lineCap = 'round'; document.querySelectorAll('.disc path').forEach(p => x.stroke(new Path2D(p.getAttribute('d')))); x.beginPath(); x.arc(60, 84, 7, 0, 7); x.fill(); x.restore();
+  for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.data[r * n + i]) for (const f of [blue, 'rgba(0,0,0,.23)']) { x.fillStyle = f; x.fillRect(o + i * k, o + r * k, k, k); } return c.toDataURL('image/png'); }
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } }
 function show() {
   const o = read(), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), view = location.hash === '#setup' ? 'setup' : !o.n ? 'open' : ios ? 'iphone' : 'other';
   all('section').forEach(s => s.hidden = s.id !== view); if (!o.n) return;
   const src = picture(o.p ? `WIFI:T:WPA;S:${esc(o.n)};P:${esc(o.p)};;` : `WIFI:T:nopass;S:${esc(o.n)};;`);
-  all('[data-qr]').forEach(i => i.src = src); all('[data-name]').forEach(e => e.textContent = o.n); all('[data-pw]').forEach(e => { e.textContent = o.p || 'No password needed'; }); all('[data-copy]').forEach(b => { b.hidden = !o.p; b.onclick = async () => { const t = b.textContent, ok = await copy(o.p); b.textContent = ok ? 'Copied' : 'Hold the password to copy it'; setTimeout(() => b.textContent = t, 1800); }; });
+  all('[data-qr]').forEach(i => i.src = src); if (ios) { const w = `WIFI:T:${o.p ? 'WPA' : 'nopass'};S:${esc(o.n)};${o.p ? `P:${esc(o.p)};` : ''};`; $('#tile').src = $('#iphone').classList.contains('plain') ? src : tile(w); $('#tile').dataset.plain = src; } all('[data-name]').forEach(e => e.textContent = o.n); all('[data-pw]').forEach(e => { e.textContent = o.p || 'No password needed'; }); all('[data-copy]').forEach(b => { b.hidden = !o.p; b.onclick = async () => { const t = b.textContent, ok = await copy(o.p); b.textContent = ok ? 'Copied' : 'Hold the password to copy it'; setTimeout(() => b.textContent = t, 1800); }; });
 }
 const vals = () => { const n = $('#n').value.trim(), w = $('#w').value; $('#msg').textContent = !n ? 'Type the network name first.' : w && w.length < 8 ? 'Wi-Fi passwords are at least 8 characters. Check it.' : ''; return n && !(w && w.length < 8) ? link(n, w) : ''; };
 $('form').onsubmit = async e => { e.preventDefault(); const l = vals(); if (!l) return; const b = new TextEncoder().encode(l).length; const ok = await copy(l); $('#msg').textContent = (ok ? 'Copied. Now write it to a tag as a URL.' : 'Could not copy. Tap "See what guests see" and copy the address.') + (b > 135 ? ' It is long, so it may not fit on a small tag.' : ''); };
 $('#try').onclick = () => { const l = vals(); if (l) location.href = l; };
-$('#help').onclick = () => { $('#iphone').classList.add('plain'); $('#say').textContent = 'Hold the code and tap Join'; $('#help').hidden = true; $('#more').hidden = false; };
+$('#help').onclick = () => { $('#iphone').classList.add('plain'); $('#tile').src = $('#tile').dataset.plain; $('#say').textContent = 'Hold the code and tap Join'; $('#help').hidden = true; $('#more').hidden = false; };
 addEventListener('hashchange', show); show();
 </script>
 </html>
