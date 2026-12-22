@@ -10,13 +10,8 @@
 body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:18px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom))}
 main{width:100%;max-width:400px;text-align:center}[hidden]{display:none!important}
 h1{font-size:30px;line-height:1.15;letter-spacing:-.025em;margin:0 0 6px;text-wrap:balance;overflow-wrap:anywhere}p{margin:0;color:var(--dim);text-wrap:pretty}
-.code{position:relative;width:min(74vw,300px);margin:26px auto 24px}.code img{display:block;width:100%;border-radius:20px;background:#fff;-webkit-touch-callout:default}
-@keyframes p{0%{box-shadow:0 0 0 0 rgba(var(--ring),.55)}75%,100%{box-shadow:0 0 0 24px rgba(var(--ring),0)}}
-.hold{position:relative;width:min(80vw,320px);aspect-ratio:1;margin:0 auto 34px}.hold img{position:absolute;inset:0;width:100%;height:100%;-webkit-touch-callout:default}
-.cover{position:absolute;inset:-1px;pointer-events:none;background:var(--bg);display:grid;place-items:center}.disc{position:relative;width:84%;aspect-ratio:1;border-radius:50%;background:var(--blue);display:grid;place-items:center}
-.disc::before{content:"";position:absolute;inset:0;border-radius:50%;animation:p 2.4s ease-out infinite}.disc svg{width:56%;fill:none;stroke:#fff;stroke-width:10;stroke-linecap:round}.disc circle{fill:#fff;stroke:none}
-.plain .cover{display:none}.plain .hold img{border-radius:20px}#iphone h1{font-size:32px;margin:0 auto;max-width:9.5em}button.q{width:auto;min-height:44px;margin-top:22px;padding:0 16px;background:none;color:var(--dim);font-size:16px;font-weight:500}
-@media(prefers-reduced-motion:reduce){.disc::before{animation:none}}
+.code{position:relative;width:min(74vw,300px);margin:26px auto 24px}.code img{display:block;width:100%;border-radius:28px;background:#fff;box-shadow:0 1px 2px rgba(16,32,64,.08),0 16px 40px -16px rgba(16,32,64,.28);-webkit-touch-callout:default}
+#iphone .code{width:min(82vw,330px);margin:0 auto 32px}#iphone h1{font-size:32px;margin:0 auto;max-width:9.5em}button.q{width:auto;min-height:44px;margin-top:22px;padding:0 16px;background:none;color:var(--dim);font-size:16px;font-weight:500}
 .do{font-size:21px;font-weight:650;color:var(--ink);letter-spacing:-.01em}
 button{width:100%;min-height:52px;margin-top:14px;border:0;border-radius:14px;background:var(--blue);color:#fff;font-family:inherit;font-size:18px;font-weight:600;line-height:1.2;cursor:pointer}button.s{background:none;color:var(--ink);border:1px solid var(--line)}button:active{transform:scale(.98)}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 .pw{margin-top:22px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--card);font:600 20px/1.3 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
@@ -24,8 +19,7 @@ form{text-align:left;margin-top:22px}label{display:block;font-weight:600;font-si
 #msg{margin-top:12px;font-size:16px}
 </style>
 <main>
-  <section id="iphone" hidden><div class="hold"><img id="tile" alt="Wi-Fi code"><div class="cover"><div class="disc"><svg viewBox="0 0 120 96" aria-hidden="true"><circle cx="60" cy="84" r="7"/><path d="M42 65a26 26 0 0 1 36 0"/><path d="M26 47a49 49 0 0 1 68 0"/><path d="M10 29a72 72 0 0 1 100 0"/></svg></div></div></div>
-    <h1 id="say">Hold the circle and tap Join</h1><button class="q" id="help">Not working?</button><div id="more" hidden><button class="s" data-copy>Copy password</button></div></section>
+  <section id="iphone" hidden><div class="code"><img id="tile" data-qr alt="Wi-Fi code"></div><h1>Hold the code and tap Join</h1><button class="q" data-copy>Copy password instead</button></section>
   <section id="other" hidden><h1 data-name></h1><p>Copy the password, then pick this network in your Wi-Fi settings.</p><div class="pw" data-pw></div><button data-copy>Copy password</button><div class="code"><img data-qr alt="Wi-Fi code"></div><p>Someone next to you can scan this to join too.</p></section>
   <section id="open" hidden><h1>Guest Wi-Fi</h1><p>Tap the Wi-Fi tag with your phone to join.</p></section>
   <section id="setup" hidden><h1>Make your Wi-Fi tag</h1><p>This stays on your phone. Nothing you type here is sent anywhere.</p>
@@ -44,22 +38,29 @@ Minimum version required to store current data is: `+i+`.
 const $ = s => document.querySelector(s), all = s => document.querySelectorAll(s), esc = t => t.replace(/([\\;,:"])/g, '\\$1');
 const link = (n, w) => location.origin + location.pathname + '#n=' + encodeURIComponent(n) + (w ? '&p=' + encodeURIComponent(w) : '');
 function read() { const o = {}; for (const kv of location.hash.slice(1).split('&')) { const i = kv.indexOf('='); if (i > 0) try { o[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) {} } return o; }
-function picture(text) { const q = QR.create(text, { errorCorrectionLevel: 'M' }).modules, m = 4, k = Math.ceil(640 / (q.size + m * 2)), c = document.createElement('canvas'); c.width = c.height = (q.size + m * 2) * k; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.width); x.fillStyle = '#000'; for (let r = 0; r < q.size; r++) for (let i = 0; i < q.size; i++) if (q.data[r * q.size + i]) x.fillRect((i + m) * k, (r + m) * k, k, k); return c.toDataURL('image/png'); }
-// iPhones lift the real image when you hold it, so it is the circle's own blue with the code only slightly darker. Keep it solid to the edges: a pale border stops it reading.
-function tile(text) { const W = 1200, c = document.createElement('canvas'), x = c.getContext('2d'), blue = getComputedStyle(document.documentElement).getPropertyValue('--blue'), q = QR.create(text, { errorCorrectionLevel: 'Q' }).modules, n = q.size, k = Math.floor(W * .655 / n), o = Math.round((W - n * k) / 2), s = W / 240; c.width = c.height = W; x.fillStyle = blue; x.fillRect(0, 0, W, W);
-  x.save(); x.translate(W / 2 - 60 * s, W / 2 - 48 * s); x.scale(s, s); x.strokeStyle = x.fillStyle = '#fff'; x.globalAlpha = .3; x.lineWidth = 10; x.lineCap = 'round'; document.querySelectorAll('.disc path').forEach(p => x.stroke(new Path2D(p.getAttribute('d')))); x.beginPath(); x.arc(60, 84, 7, 0, 7); x.fill(); x.restore();
-  for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (q.data[r * n + i]) for (const f of [blue, 'rgba(0,0,0,.23)']) { x.fillStyle = f; x.fillRect(o + i * k, o + r * k, k, k); } return c.toDataURL('image/png'); }
+// Neighbouring squares melt together, corners are round, and the middle is left clear for the symbol (level H repairs it).
+// Apple's reader gets the round version every time; the square one is for everyone else's camera.
+function picture(text, round) {
+  const q = QR.create(text, { errorCorrectionLevel: 'H' }).modules, n = q.size, m = 4, k = Math.ceil(1100 / (n + m * 2)), W = (n + m * 2) * k, c = document.createElement('canvas'), x = c.getContext('2d'), navy = '#13264b', blue = '#1b68e0', mid = n / 2, R = round ? n * .115 : 0; c.width = c.height = W;
+  const eye = (r, i) => (r < 7 && (i < 7 || i >= n - 7)) || (r >= n - 7 && i < 7), on = (r, i) => r >= 0 && i >= 0 && r < n && i < n && q.data[r * n + i] && !eye(r, i) && Math.hypot(r + .5 - mid, i + .5 - mid) > R;
+  const box = (i, r, s, rad, f) => { x.fillStyle = f; x.beginPath(); x.roundRect((i + m) * k, (r + m) * k, s * k, s * k, !round ? 0 : Array.isArray(rad) ? rad : rad * k); x.fill(); };
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, W);
+  for (let r = 0; r < n; r++) for (let i = 0; i < n; i++) if (on(r, i)) { const u = on(r - 1, i), d = on(r + 1, i), l = on(r, i - 1), g = on(r, i + 1), h = k * .5; box(i, r, 1, [u || l ? 0 : h, u || g ? 0 : h, d || g ? 0 : h, d || l ? 0 : h], navy); if (g) x.fillRect((i + m + .5) * k, (r + m) * k, k, k); if (d) x.fillRect((i + m) * k, (r + m + .5) * k, k, k); }
+  for (const [i, r] of [[0, 0], [n - 7, 0], [0, n - 7]]) { box(i, r, 7, 2.1, navy); box(i + 1, r + 1, 5, 1.3, '#fff'); box(i + 2, r + 2, 3, 1, blue); }
+  if (!round) return c.toDataURL('image/png');
+  const s = R * 1.5 * k / 120; x.translate(W / 2 - 60 * s, W / 2 - 50 * s); x.scale(s, s); x.strokeStyle = x.fillStyle = blue; x.lineWidth = 13; x.lineCap = 'round'; for (const d of ['M42 65a26 26 0 0 1 36 0', 'M26 47a49 49 0 0 1 68 0', 'M10 29a72 72 0 0 1 100 0']) x.stroke(new Path2D(d)); x.beginPath(); x.arc(60, 84, 9, 0, 7); x.fill();
+  return c.toDataURL('image/png');
+}
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } }
 function show() {
   const o = read(), ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), view = location.hash === '#setup' ? 'setup' : !o.n ? 'open' : ios ? 'iphone' : 'other';
   all('section').forEach(s => s.hidden = s.id !== view); if (!o.n) return;
-  const src = picture(o.p ? `WIFI:T:WPA;S:${esc(o.n)};P:${esc(o.p)};;` : `WIFI:T:nopass;S:${esc(o.n)};;`);
-  all('[data-qr]').forEach(i => i.src = src); if (ios) { const w = `WIFI:T:${o.p ? 'WPA' : 'nopass'};S:${esc(o.n)};${o.p ? `P:${esc(o.p)};` : ''};`; $('#tile').src = $('#iphone').classList.contains('plain') ? src : tile(w); $('#tile').dataset.plain = src; } all('[data-name]').forEach(e => e.textContent = o.n); all('[data-pw]').forEach(e => { e.textContent = o.p || 'No password needed'; }); all('[data-copy]').forEach(b => { b.hidden = !o.p; b.onclick = async () => { const t = b.textContent, ok = await copy(o.p); b.textContent = ok ? 'Copied' : 'Hold the password to copy it'; setTimeout(() => b.textContent = t, 1800); }; });
+  const src = picture(o.p ? `WIFI:T:WPA;S:${esc(o.n)};P:${esc(o.p)};;` : `WIFI:T:nopass;S:${esc(o.n)};;`, ios);
+  all('[data-qr]').forEach(i => i.src = src); all('[data-name]').forEach(e => e.textContent = o.n); all('[data-pw]').forEach(e => { e.textContent = o.p || 'No password needed'; }); all('[data-copy]').forEach(b => { b.hidden = !o.p; b.onclick = async () => { const t = b.textContent, ok = await copy(o.p); b.textContent = ok ? 'Copied' : 'Hold the password to copy it'; setTimeout(() => b.textContent = t, 1800); }; });
 }
 const vals = () => { const n = $('#n').value.trim(), w = $('#w').value; $('#msg').textContent = !n ? 'Type the network name first.' : w && w.length < 8 ? 'Wi-Fi passwords are at least 8 characters. Check it.' : ''; return n && !(w && w.length < 8) ? link(n, w) : ''; };
 $('form').onsubmit = async e => { e.preventDefault(); const l = vals(); if (!l) return; const b = new TextEncoder().encode(l).length; const ok = await copy(l); $('#msg').textContent = (ok ? 'Copied. Now write it to a tag as a URL.' : 'Could not copy. Tap "See what guests see" and copy the address.') + (b > 135 ? ' It is long, so it may not fit on a small tag.' : ''); };
 $('#try').onclick = () => { const l = vals(); if (l) location.href = l; };
-$('#help').onclick = () => { $('#iphone').classList.add('plain'); $('#tile').src = $('#tile').dataset.plain; $('#say').textContent = 'Hold the code and tap Join'; $('#help').hidden = true; $('#more').hidden = false; };
 addEventListener('hashchange', show); show();
 </script>
 </html>
